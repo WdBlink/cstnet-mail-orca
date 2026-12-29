@@ -29,22 +29,49 @@ test('FileStore stores credentials with owner-only permissions', async (t) => {
   assert.equal(await store.get(ADDRESS), null)
 })
 
-test('KeychainStore keeps the password out of argv and sends it on stdin', async () => {
+test('KeychainStore keeps the password out of argv and survives non-ASCII secrets', async () => {
   const calls = []
+  let stored = null
   const store = new KeychainStore({
     service: 'cstnet-mail',
     run: async (args, input) => {
       calls.push({ args, input })
-      return { code: 0, stdout: `${PASSWORD}\n`, stderr: '' }
+      if (args[0] === 'add-generic-password') {
+        stored = input.split('\n')[0]
+        return { code: 0, stdout: '', stderr: '' }
+      }
+      if (args[0] === 'find-generic-password') {
+        return { code: 0, stdout: `${stored}\n`, stderr: '' }
+      }
+      return { code: 0, stdout: '', stderr: '' }
     }
   })
-  await store.set(ADDRESS, PASSWORD)
-  assert.equal(calls.length, 1)
-  assert.equal(calls[0].args.includes(PASSWORD), false)
-  assert.equal(calls[0].input, `${PASSWORD}\n${PASSWORD}\n`)
-  assert.equal(calls[0].args.at(-1), '-w')
-  assert.equal(await store.get(ADDRESS), PASSWORD)
+  for (const secret of [PASSWORD, `ab中文字符cd${PASSWORD}`.slice(0, 24), 'emoji😀pass1234']) {
+    await store.set(ADDRESS, secret)
+    assert.equal(await store.get(ADDRESS), secret)
+    const write = calls.findLast((call) => call.args[0] === 'add-generic-password')
+    assert.equal(write.args.includes(secret), false)
+    assert.equal(write.input.includes(secret), false)
+    assert.equal(write.args.at(-1), '-w')
+  }
   await store.delete(ADDRESS)
+})
+
+test('KeychainStore reads legacy plaintext entries and rejects a mangled write', async () => {
+  const legacy = new KeychainStore({
+    service: 'cstnet-mail',
+    run: async () => ({ code: 0, stdout: `${PASSWORD}\n`, stderr: '' })
+  })
+  assert.equal(await legacy.get(ADDRESS), PASSWORD)
+
+  const broken = new KeychainStore({
+    service: 'cstnet-mail',
+    run: async (args) =>
+      args[0] === 'find-generic-password'
+        ? { code: 0, stdout: 'truncated\n', stderr: '' }
+        : { code: 0, stdout: '', stderr: '' }
+  })
+  await assert.rejects(() => broken.set(ADDRESS, PASSWORD), /回读校验失败/)
 })
 
 test('active address round-trips and resolveCredentials uses env overrides', async (t) => {

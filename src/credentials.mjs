@@ -5,6 +5,19 @@ import path from 'node:path'
 import { configFilePath, validateAddress, validatePassword } from './settings.mjs'
 
 const SECURITY_BIN = '/usr/bin/security'
+// security's prompt and `-w` output are not byte-safe for non-ASCII secrets, so the keychain
+// only ever holds this ASCII envelope.
+const ENCODED_PREFIX = 'b64:'
+
+function encodeSecret(password) {
+  return ENCODED_PREFIX + Buffer.from(password, 'utf8').toString('base64')
+}
+
+function decodeSecret(stored) {
+  return stored.startsWith(ENCODED_PREFIX)
+    ? Buffer.from(stored.slice(ENCODED_PREFIX.length), 'base64').toString('utf8')
+    : stored
+}
 
 function runSecurity(args, input) {
   return new Promise((resolve, reject) => {
@@ -46,18 +59,22 @@ export class KeychainStore {
       '-w'
     ])
     if (result.code !== 0) return null
-    return result.stdout.replace(/\r?\n$/, '')
+    return decodeSecret(result.stdout.replace(/\r?\n$/, ''))
   }
 
   async set(address, password) {
     // -w as the last argument makes security ask twice on stdin, keeping the secret out of argv.
-    const input = `${password}\n${password}\n`
+    const encoded = encodeSecret(password)
+    const input = `${encoded}\n${encoded}\n`
     const result = await this.run(
       ['add-generic-password', '-U', '-a', address, '-s', this.service, '-w'],
       input
     )
     if (result.code !== 0) {
       throw new Error(`写入 macOS 钥匙串失败: ${result.stderr.trim() || `security exit ${result.code}`}`)
+    }
+    if ((await this.get(address)) !== password) {
+      throw new Error('写入 macOS 钥匙串后回读校验失败，请重试 auth login')
     }
   }
 
@@ -146,7 +163,7 @@ export async function resolveCredentials({ env = process.env, store } = {}) {
   const rawAddress = env.CSTNET_MAIL_ADDRESS || (await readActiveAddress(env)) || ''
   if (!rawAddress) {
     throw new Error(
-      '未配置中国科学院邮箱。请先在终端运行 npx -y github:WdBlink/cstnet-mail-orca#v1.0.0 auth login，并用网页端生成的 16 位客户端专用密码完成认证。'
+      '未配置中国科学院邮箱。请先在终端运行 npx -y github:WdBlink/cstnet-mail-orca#v1.0.1 auth login，并用网页端生成的 16 位客户端专用密码完成认证。'
     )
   }
   const address = validateAddress(rawAddress)
@@ -154,7 +171,7 @@ export async function resolveCredentials({ env = process.env, store } = {}) {
     env.CSTNET_MAIL_PASSWORD || env.CSTNET_MAIL_CLIENT_PASSWORD || (await store.get(address)) || ''
   if (!rawPassword) {
     throw new Error(
-      `未找到 ${address} 的客户端专用密码。请运行 npx -y github:WdBlink/cstnet-mail-orca#v1.0.0 auth login 保存凭据。`
+      `未找到 ${address} 的客户端专用密码。请运行 npx -y github:WdBlink/cstnet-mail-orca#v1.0.1 auth login 保存凭据。`
     )
   }
   const password = validatePassword(rawPassword)
