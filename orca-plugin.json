@@ -1,0 +1,32 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "execution": "declarative",
+  "id": "cstnet-mail",
+  "name": "CAS Mail · 中国科学院邮箱",
+  "version": "1.0.0",
+  "description": "Connect 中国科学院邮件系统 (mail.cstnet.cn) to Orca agents through IMAP/SMTP with a client-specific password stored in the macOS Keychain.",
+  "author": {
+    "name": "WdBlink",
+    "url": "https://github.com/WdBlink"
+  },
+  "repository": "https://github.com/WdBlink/cstnet-mail-orca",
+  "homepage": "https://github.com/WdBlink/cstnet-mail-orca",
+  "license": "MIT",
+  "icon": "assets/icon.png",
+  "engines": {
+    "orca": ">=1.4.276"
+  },
+  "contributes": {
+    "mcpServers": [
+      {
+        "name": "cstnet-mail",
+        "command": "npx",
+        "args": [
+          "-y",
+          "github:WdBlink/cstnet-mail-orca#v1.0.0"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "cstnet-mail-orca",
+  "version": "1.0.0",
+  "description": "中国科学院邮件系统 (mail.cstnet.cn) MCP server and Orca plugin",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "cstnet-mail": "bin/cstnet-mail.mjs"
+  },
+  "files": [
+    "assets",
+    "bin",
+    "src",
+    "orca-plugin.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node bin/cstnet-mail.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "imapflow": "^2.15.3",
+    "mailparser": "^3.15.17",
+    "nodemailer": "^11.4.1",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "hoodiecrow-imap": "^3.3.1",
+    "smtp-server": "^3.23.5"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
