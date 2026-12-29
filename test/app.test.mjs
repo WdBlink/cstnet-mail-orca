@@ -8,7 +8,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import {
-  appPaths, connectorHealth, ensureAppConfig, launchAgentPlist, readAppConfig, runAppCli
+  appPaths, connectorHealth, ensureAppConfig, launchAgentPlist, readAppConfig, runAppCli,
+  stopLaunchAgent
 } from '../src/app.mjs'
 
 test('app config keeps a private persistent token separate from mailbox credentials', async (t) => {
@@ -50,6 +51,26 @@ test('launch agent uses a stable runtime and contains no mailbox password or tok
   assert.match(plist, /CAS &amp; Mail\/runtime\/bin\/cstnet-mail.mjs/)
   assert.match(plist, /<string>app<\/string><string>serve<\/string>/)
   assert.equal(/PASSWORD|Authorization|Bearer|authToken/.test(plist), false)
+})
+
+test('app waits for launchd to remove the previous job before installing its replacement', async () => {
+  const calls = []
+  let reads = 0
+  await stopLaunchAgent(async (command, args) => {
+    assert.equal(command, '/bin/launchctl')
+    calls.push(args[0])
+    if (args[0] === 'print') {
+      reads += 1
+      if (reads === 3) throw Object.assign(new Error('not registered'), { code: 113 })
+    }
+  })
+  assert.deepEqual(calls, ['print', 'bootout', 'print', 'print'])
+  await stopLaunchAgent(async () => {
+    throw Object.assign(new Error('not registered'), { code: 113 })
+  })
+  await assert.rejects(stopLaunchAgent(async () => {
+    throw Object.assign(new Error('access denied'), { code: 1 })
+  }), /access denied/)
 })
 
 test('app CLI rejects unsupported options before changing any application state', async () => {

@@ -31,17 +31,17 @@
 ### 2. 保存凭据
 
 ```bash
-npx -y github:WdBlink/cstnet-mail-orca#v1.1.0 auth login
+npx -y github:WdBlink/cstnet-mail-orca#v1.1.1 auth login
 ```
 
 按提示输入完整邮箱地址和客户端专用密码。程序会先验证 IMAP 登录，成功后再保存；macOS 保存到钥匙串（服务名 `cstnet-mail`，账号为邮箱地址），不会写入命令行参数或日志。
 
 ```bash
 # 检查连接
-npx -y github:WdBlink/cstnet-mail-orca#v1.1.0 auth status
+npx -y github:WdBlink/cstnet-mail-orca#v1.1.1 auth status
 
 # 删除本地凭据
-npx -y github:WdBlink/cstnet-mail-orca#v1.1.0 auth logout
+npx -y github:WdBlink/cstnet-mail-orca#v1.1.1 auth logout
 ```
 
 ### 3. 添加为 Orca 应用（推荐给 bot）
@@ -49,12 +49,12 @@ npx -y github:WdBlink/cstnet-mail-orca#v1.1.0 auth logout
 把命令中的 `科研助手bot` 替换成自己的 bot 名称：
 
 ```bash
-npx -y github:WdBlink/cstnet-mail-orca#v1.1.0 app install --bot 科研助手bot
+npx -y github:WdBlink/cstnet-mail-orca#v1.1.1 app install --bot 科研助手bot
 ```
 
 打开该 bot 的 **设置 → 连接器**，可以看到 **CAS Mail**。它也显示在 bot 顶部的「连接器」侧栏。安装程序会：
 
-- 将应用运行文件和锁定的生产依赖安装到 `~/.config/cstnet-mail/connector-runtime/1.1.0`，不依赖 npm 临时缓存或源代码目录。
+- 将应用运行文件和锁定的生产依赖安装到 `~/.config/cstnet-mail/connector-runtime/1.1.1`，不依赖 npm 临时缓存或源代码目录。
 - 启动只监听 `127.0.0.1:18764` 的 HTTP MCP 服务，生成本机访问令牌，并通过 Orca 的凭据接口保存应用请求头。
 - 安装当前用户的 macOS LaunchAgent，登录后自动启动；邮箱密码继续从原有钥匙串读取。
 - 将本工具原有的 `cstnet-mail` 命令工具迁移为 `CAS-Mail` URL 应用，保留 bot 的其他工具和主机 MCP 设置。
@@ -63,10 +63,10 @@ npx -y github:WdBlink/cstnet-mail-orca#v1.1.0 app install --bot 科研助手bot
 
 ```bash
 # 检查本机应用
-npx -y github:WdBlink/cstnet-mail-orca#v1.1.0 app status
+npx -y github:WdBlink/cstnet-mail-orca#v1.1.1 app status
 
 # 移除该 bot 的应用并停止本机服务，保留邮箱钥匙串凭据
-npx -y github:WdBlink/cstnet-mail-orca#v1.1.0 app uninstall --bot 科研助手bot
+npx -y github:WdBlink/cstnet-mail-orca#v1.1.1 app uninstall --bot 科研助手bot
 ```
 
 这是 **自定义应用**。Orca 的「添加应用」内置目录目前使用上游维护的固定清单，插件不能添加自己的目录卡片；因此无需在内置目录里搜索 CAS Mail，也无需手工粘贴本机访问令牌。应用运行在当前 Mac 上，其他计算机上的 bot 需要分别安装、登录。
@@ -79,7 +79,7 @@ npx -y github:WdBlink/cstnet-mail-orca#v1.1.0 app uninstall --bot 科研助手bo
 orca plugin install WdBlink/cstnet-mail-orca --json
 ```
 
-也可以在 Orca 的 **Settings → Plugins** 中从 GitHub 仓库安装。插件是 `declarative` 类型，不申请 Orca 主机能力（`capabilities` 为空）；安装时需要确认它声明的 MCP 启动命令 `npx -y github:WdBlink/cstnet-mail-orca#v1.1.0`。
+也可以在 Orca 的 **Settings → Plugins** 中从 GitHub 仓库安装。插件是 `declarative` 类型，不申请 Orca 主机能力（`capabilities` 为空）；安装时需要确认它声明的 MCP 启动命令 `npx -y github:WdBlink/cstnet-mail-orca#v1.1.1`。
 
 安装并启用后，在 **Settings → MCP servers → From plugins** 中确认 `cstnet-mail` 已启用，然后新开一个 agent 会话让 agent 加载这些工具。
 

@@ -101,15 +101,25 @@ export async function connectorHealth(config) {
   return result
 }
 
-async function stopLaunchAgent() {
+export async function stopLaunchAgent(runCommand = run) {
   const target = `gui/${process.getuid()}/${LABEL}`
   try {
-    await run('/bin/launchctl', ['print', target], { timeout: 10000 })
+    await runCommand('/bin/launchctl', ['print', target], { timeout: 10000 })
   } catch (error) {
     if (error.code === 113) return
     throw error
   }
-  await run('/bin/launchctl', ['bootout', target], { timeout: 10000 })
+  await runCommand('/bin/launchctl', ['bootout', target], { timeout: 10000 })
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    try {
+      await runCommand('/bin/launchctl', ['print', target], { timeout: 10000 })
+    } catch (error) {
+      if (error.code === 113) return
+      throw error
+    }
+    await delay(250)
+  }
+  throw new Error('macOS 尚未完成旧连接器服务的卸载，请稍后重新运行')
 }
 
 async function install({ flags, env, stdout, stderr }) {
