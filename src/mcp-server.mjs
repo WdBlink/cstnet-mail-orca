@@ -33,6 +33,7 @@ const mailboxField = z
 export function createMcpServer({ service = createMailService() } = {}) {
   const server = new McpServer({
     name: 'cstnet-mail',
+    title: 'CAS Mail · 中国科学院邮箱',
     version
   })
 

@@ -22,6 +22,11 @@ export const HELP = `cstnet-mail ${version} — 中国科学院邮件系统（ma
   cstnet-mail auth status          检查当前邮箱连接状态
   cstnet-mail auth logout [--address <邮箱>]
                                    删除已保存的本地凭据
+  cstnet-mail app install --bot <名称>
+                                   安装本机 HTTP 应用并添加到 Orca 的连接器页（macOS）
+  cstnet-mail app status           检查本机应用运行状态
+  cstnet-mail app uninstall --bot <名称>
+                                   移除 bot 应用与本机自启动，保留邮箱凭据
   cstnet-mail --help               显示帮助
   cstnet-mail --version            显示版本
 
@@ -215,11 +220,15 @@ export async function runCli(
     stdout.write(`${version}\n`)
     return 0
   }
-  if (command !== 'auth') {
+  if (command !== 'auth' && command !== 'app') {
     stderr.write(`未知命令: ${command}\n\n${HELP}`)
     return 2
   }
   try {
+    if (command === 'app') {
+      const { runAppCli } = await import('./app.mjs')
+      return await runAppCli(action, rest, { env, stdout, stderr })
+    }
     if (action === 'login') {
       const { flags } = parseArgs(rest)
       return await login({ flags, env, stdin, stdout, stderr, store })

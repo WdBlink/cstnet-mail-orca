@@ -4,7 +4,7 @@
   "execution": "declarative",
   "id": "cstnet-mail",
   "name": "CAS Mail · 中国科学院邮箱",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Connect 中国科学院邮件系统 (mail.cstnet.cn) to Orca agents through IMAP/SMTP with a client-specific password stored in the macOS Keychain.",
   "author": {
     "name": "WdBlink",
@@ -24,7 +24,7 @@
         "command": "npx",
         "args": [
           "-y",
-          "github:WdBlink/cstnet-mail-orca#v1.0.2"
+          "github:WdBlink/cstnet-mail-orca#v1.1.0"
         ]
       }
     ]

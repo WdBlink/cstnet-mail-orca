@@ -178,7 +178,7 @@ export async function resolveCredentials({ env = process.env, store } = {}) {
   const rawAddress = env.CSTNET_MAIL_ADDRESS || (await readActiveAddress(env)) || ''
   if (!rawAddress) {
     throw new Error(
-      '未配置中国科学院邮箱。请先在终端运行 npx -y github:WdBlink/cstnet-mail-orca#v1.0.2 auth login，并用网页端生成的 16 位客户端专用密码完成认证。'
+      '未配置中国科学院邮箱。请先在终端运行 npx -y github:WdBlink/cstnet-mail-orca auth login，并用网页端生成的 16 位客户端专用密码完成认证。'
     )
   }
   const address = validateAddress(rawAddress)
@@ -186,7 +186,7 @@ export async function resolveCredentials({ env = process.env, store } = {}) {
     env.CSTNET_MAIL_PASSWORD || env.CSTNET_MAIL_CLIENT_PASSWORD || (await store.get(address)) || ''
   if (!rawPassword) {
     throw new Error(
-      `未找到 ${address} 的客户端专用密码。请运行 npx -y github:WdBlink/cstnet-mail-orca#v1.0.2 auth login 保存凭据。`
+      `未找到 ${address} 的客户端专用密码。请运行 npx -y github:WdBlink/cstnet-mail-orca auth login 保存凭据。`
     )
   }
   const password = validatePassword(rawPassword)
