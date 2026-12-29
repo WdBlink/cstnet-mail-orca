@@ -29,17 +29,17 @@
 ### 2. 保存凭据
 
 ```bash
-npx -y github:WdBlink/cstnet-mail-orca#v1.0.1 auth login
+npx -y github:WdBlink/cstnet-mail-orca#v1.0.2 auth login
 ```
 
 按提示输入完整邮箱地址和客户端专用密码。程序会先验证 IMAP 登录，成功后再保存；macOS 保存到钥匙串（服务名 `cstnet-mail`，账号为邮箱地址），不会写入命令行参数或日志。
 
 ```bash
 # 检查连接
-npx -y github:WdBlink/cstnet-mail-orca#v1.0.1 auth status
+npx -y github:WdBlink/cstnet-mail-orca#v1.0.2 auth status
 
 # 删除本地凭据
-npx -y github:WdBlink/cstnet-mail-orca#v1.0.1 auth logout
+npx -y github:WdBlink/cstnet-mail-orca#v1.0.2 auth logout
 ```
 
 ### 3. 安装 Orca 插件
@@ -50,7 +50,7 @@ npx -y github:WdBlink/cstnet-mail-orca#v1.0.1 auth logout
 orca plugin install WdBlink/cstnet-mail-orca --json
 ```
 
-也可以在 Orca 的 **Settings → Plugins** 中从 GitHub 仓库安装。插件是 `declarative` 类型，不申请 Orca 主机能力（`capabilities` 为空）；安装时需要确认它声明的 MCP 启动命令 `npx -y github:WdBlink/cstnet-mail-orca#v1.0.1`。
+也可以在 Orca 的 **Settings → Plugins** 中从 GitHub 仓库安装。插件是 `declarative` 类型，不申请 Orca 主机能力（`capabilities` 为空）；安装时需要确认它声明的 MCP 启动命令 `npx -y github:WdBlink/cstnet-mail-orca#v1.0.2`。
 
 安装并启用后，在 **Settings → MCP servers → From plugins** 中确认 `cstnet-mail` 已启用，然后新开一个 agent 会话让 agent 加载这些工具。
 
@@ -89,7 +89,7 @@ MCP 工具：
 ## 安全边界
 
 - 只使用官方 IMAP/SMTP 与客户端专用密码；不模拟网页登录，不保存网页密码、短信验证码或 cookie。
-- macOS 上密码写入系统钥匙串；通过 `security` 标准输入传递，不出现在进程参数中。钥匙串条目内容为 `b64:` + base64（`security` 的交互写入与 `-w` 读取对非 ASCII 密码会损坏数据），写入后会立即回读校验，校验失败即报错而不静默保存。
+- macOS 上密码写入系统钥匙串：命令通过 `security -i` 的标准输入传入、数据用 `-X` 按字节写入，密码不出现在进程参数中，也不依赖交互提示。钥匙串条目内容为 `b64:` + base64（`security` 的 `-w` 读取对非 ASCII 密码会损坏数据）。写入后立即回读校验；更新失败时改为删除重建，仍不一致则报错而不静默保存。
 - 非 macOS 退化到权限 `0600` 的本地凭据文件；磁盘未加密时请自行评估风险。
 - 错误信息和工具返回不包含密码。
 - `cstnet_mail_send_message` 会发送真实邮件，工具描述已明确要求“仅在用户明确要求时调用”。

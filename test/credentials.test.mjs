@@ -29,15 +29,16 @@ test('FileStore stores credentials with owner-only permissions', async (t) => {
   assert.equal(await store.get(ADDRESS), null)
 })
 
-test('KeychainStore keeps the password out of argv and survives non-ASCII secrets', async () => {
+test('KeychainStore keeps the password out of argv and stdin, and survives non-ASCII secrets', async () => {
   const calls = []
   let stored = null
   const store = new KeychainStore({
     service: 'cstnet-mail',
     run: async (args, input) => {
       calls.push({ args, input })
-      if (args[0] === 'add-generic-password') {
-        stored = input.split('\n')[0]
+      if (args[0] === '-i') {
+        const hex = input.match(/-X ([0-9a-f]+)/)?.[1] ?? ''
+        stored = Buffer.from(hex, 'hex').toString('utf8')
         return { code: 0, stdout: '', stderr: '' }
       }
       if (args[0] === 'find-generic-password') {
@@ -49,20 +50,52 @@ test('KeychainStore keeps the password out of argv and survives non-ASCII secret
   for (const secret of [PASSWORD, `ab中文字符cd${PASSWORD}`.slice(0, 24), 'emoji😀pass1234']) {
     await store.set(ADDRESS, secret)
     assert.equal(await store.get(ADDRESS), secret)
-    const write = calls.findLast((call) => call.args[0] === 'add-generic-password')
+    const write = calls.findLast((call) => call.args[0] === '-i')
     assert.equal(write.args.includes(secret), false)
     assert.equal(write.input.includes(secret), false)
-    assert.equal(write.args.at(-1), '-w')
+    assert.match(write.input, /^add-generic-password -U -a "researcher@cstnet.ac.cn" -s "cstnet-mail" -X [0-9a-f]+\n$/)
+    assert.equal(Buffer.from(write.input.match(/-X ([0-9a-f]+)/)[1], 'hex').toString('utf8').startsWith('b64:'), true)
   }
   await store.delete(ADDRESS)
 })
 
-test('KeychainStore reads legacy plaintext entries and rejects a mangled write', async () => {
+test('KeychainStore reads legacy plaintext entries and recreates an entry it cannot update', async () => {
   const legacy = new KeychainStore({
     service: 'cstnet-mail',
     run: async () => ({ code: 0, stdout: `${PASSWORD}\n`, stderr: '' })
   })
   assert.equal(await legacy.get(ADDRESS), PASSWORD)
+
+  const seen = []
+  let stored = 'stale'
+  const stubborn = new KeychainStore({
+    service: 'cstnet-mail',
+    run: async (args, input) => {
+      seen.push(args[0])
+      if (args[0] === '-i') {
+        // The update silently keeps the stale value; only a delete-and-create replaces it.
+        if (input.includes(' -U ')) return { code: 0, stdout: '', stderr: '' }
+        stored = Buffer.from(input.match(/-X ([0-9a-f]+)/)[1], 'hex').toString('utf8')
+        return { code: 0, stdout: '', stderr: '' }
+      }
+      if (args[0] === 'delete-generic-password') {
+        stored = null
+        return { code: 0, stdout: '', stderr: '' }
+      }
+      return stored === null
+        ? { code: 44, stdout: '', stderr: 'The specified item could not be found in the keychain.' }
+        : { code: 0, stdout: `${stored}\n`, stderr: '' }
+    }
+  })
+  await stubborn.set(ADDRESS, PASSWORD)
+  assert.deepEqual(seen, [
+    '-i',
+    'find-generic-password',
+    'delete-generic-password',
+    '-i',
+    'find-generic-password'
+  ])
+  assert.equal(await stubborn.get(ADDRESS), PASSWORD)
 
   const broken = new KeychainStore({
     service: 'cstnet-mail',
@@ -71,7 +104,7 @@ test('KeychainStore reads legacy plaintext entries and rejects a mangled write',
         ? { code: 0, stdout: 'truncated\n', stderr: '' }
         : { code: 0, stdout: '', stderr: '' }
   })
-  await assert.rejects(() => broken.set(ADDRESS, PASSWORD), /回读校验失败/)
+  await assert.rejects(() => broken.set(ADDRESS, PASSWORD), /回读长度 9 与写入长度 \d+ 不一致/)
 })
 
 test('active address round-trips and resolveCredentials uses env overrides', async (t) => {

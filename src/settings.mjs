@@ -35,7 +35,8 @@ export function resolveSettings(env = process.env) {
 export function validateAddress(address) {
   if (typeof address !== 'string') throw new Error('邮箱地址不能为空')
   const trimmed = address.trim()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+  // No quotes or backslashes: the address becomes an argument of `security -i`.
+  if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(trimmed)) {
     throw new Error(`邮箱地址格式不正确: ${trimmed || '(空)'}`)
   }
   return trimmed

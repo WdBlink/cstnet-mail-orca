@@ -63,19 +63,34 @@ export class KeychainStore {
   }
 
   async set(address, password) {
-    // -w as the last argument makes security ask twice on stdin, keeping the secret out of argv.
+    // `security -i` takes the command on stdin and `-X` writes exact bytes, so nothing depends on
+    // the interactive prompt and no secret reaches argv.
     const encoded = encodeSecret(password)
-    const input = `${encoded}\n${encoded}\n`
-    const result = await this.run(
-      ['add-generic-password', '-U', '-a', address, '-s', this.service, '-w'],
-      input
-    )
-    if (result.code !== 0) {
-      throw new Error(`写入 macOS 钥匙串失败: ${result.stderr.trim() || `security exit ${result.code}`}`)
+    const hex = Buffer.from(encoded, 'utf8').toString('hex')
+    const command = (update) =>
+      `add-generic-password ${update ? '-U ' : ''}-a "${address}" -s "${this.service}" -X ${hex}\n`
+    const attempts = [
+      () => this.run(['-i'], command(true)),
+      async () => {
+        await this.run(['delete-generic-password', '-a', address, '-s', this.service])
+        return this.run(['-i'], command(false))
+      }
+    ]
+    let problem = '未知错误'
+    for (const attempt of attempts) {
+      const result = await attempt()
+      if (result.code !== 0) {
+        problem = result.stderr.trim() || `security exit ${result.code}`
+        continue
+      }
+      const stored = await this.get(address)
+      if (stored === password) return
+      problem =
+        stored === null
+          ? '写入后回读不到钥匙串条目'
+          : `回读长度 ${stored.length} 与写入长度 ${password.length} 不一致`
     }
-    if ((await this.get(address)) !== password) {
-      throw new Error('写入 macOS 钥匙串后回读校验失败，请重试 auth login')
-    }
+    throw new Error(`写入 macOS 钥匙串失败：${problem}。请重试 auth login`)
   }
 
   async delete(address) {
@@ -163,7 +178,7 @@ export async function resolveCredentials({ env = process.env, store } = {}) {
   const rawAddress = env.CSTNET_MAIL_ADDRESS || (await readActiveAddress(env)) || ''
   if (!rawAddress) {
     throw new Error(
-      '未配置中国科学院邮箱。请先在终端运行 npx -y github:WdBlink/cstnet-mail-orca#v1.0.1 auth login，并用网页端生成的 16 位客户端专用密码完成认证。'
+      '未配置中国科学院邮箱。请先在终端运行 npx -y github:WdBlink/cstnet-mail-orca#v1.0.2 auth login，并用网页端生成的 16 位客户端专用密码完成认证。'
     )
   }
   const address = validateAddress(rawAddress)
@@ -171,7 +186,7 @@ export async function resolveCredentials({ env = process.env, store } = {}) {
     env.CSTNET_MAIL_PASSWORD || env.CSTNET_MAIL_CLIENT_PASSWORD || (await store.get(address)) || ''
   if (!rawPassword) {
     throw new Error(
-      `未找到 ${address} 的客户端专用密码。请运行 npx -y github:WdBlink/cstnet-mail-orca#v1.0.1 auth login 保存凭据。`
+      `未找到 ${address} 的客户端专用密码。请运行 npx -y github:WdBlink/cstnet-mail-orca#v1.0.2 auth login 保存凭据。`
     )
   }
   const password = validatePassword(rawPassword)
